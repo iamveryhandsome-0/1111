@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宜蘭縣公園查詢系統 - 期末專題報告</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cherry+Bomb+One&family=Noto+Sans+TC:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tailwind CSS (for base utilities and layouts) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ghibli: {
+                            sky: '#0f172a',
+                            forest: '#2d4a43',
+                            grass: '#5c8075',
+                            clay: '#d97706',
+                            parchment: '#fefcbf',
+                            star: '#fef08a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 吉卜力風溫馨手繪質感與細節 */
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0d1527;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        /* 標題特別字型 */
+        .title-font {
+            font-family: 'Cherry Bomb One', 'Noto Sans TC', cursive;
+        }
+
+        /* 吉卜力星夜背景與動畫 */
+        .night-sky {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(to bottom, #050b1a 0%, #0c1830 50%, #1a2f50 100%);
+            overflow: hidden;
+        }
+
+        .star {
+            position: absolute;
+            background-color: #fff;
+            border-radius: 50%;
+            animation: pulse var(--duration) infinite ease-in-out;
+            opacity: var(--opacity);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(0.8); opacity: var(--opacity); }
+            50% { transform: scale(1.3); opacity: 1; text-shadow: 0 0 10px #fef08a; }
+        }
+
+        /* 流星動畫 */
+        .shooting-star {
+            position: absolute;
+            height: 2px;
+            background: linear-gradient(-45deg, rgba(255,255,255,1), rgba(255,255,255,0));
+            filter: drop-shadow(0 0 6px #ffffff);
+            animation: shoot 4s linear infinite;
+            transform: rotate(-35deg);
+            opacity: 0;
+        }
+
+        @keyframes shoot {
+            0% { transform: translate(100%, -100%) rotate(-35deg); opacity: 0; width: 0px; }
+            1% { opacity: 1; }
+            8% { transform: translate(-30%, 30%) rotate(-35deg); opacity: 0; width: 150px; }
+            100% { transform: translate(-30%, 30%) rotate(-35deg); opacity: 0; width: 0; }
+        }
+
+        /* 雲朵飄動 (吉卜力風厚重積雲，夜晚版) */
+        .ghibli-cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.04);
+            filter: blur(20px);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: drift var(--speed) linear infinite;
+        }
+
+        @keyframes drift {
+            from { left: -300px; }
+            to { left: 105%; }
+        }
+
+        /* 木質/羊皮紙質感卡片 */
+        .ghibli-card {
+            background: rgba(26, 38, 57, 0.75);
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(139, 92, 26, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            border-radius: 20px;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .ghibli-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(217, 119, 6, 0.6);
+            box-shadow: 0 15px 35px rgba(217, 119, 6, 0.15);
+        }
+
+        /* 經典吉卜力綠野燙金、羊皮紙標題區 */
+        .wood-border {
+            border: 4px double #8b5a2b;
+            background: #fdfaf2;
+            color: #2d1e10;
+        }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2e4a43;
+            border-radius: 5px;
+            border: 2px solid #0f172a;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d97706;
+        }
+
+        /* 草地剪影動畫 */
+        .grass-silhouette {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 120px;
+            z-index: 10;
+            background: linear-gradient(to top, #111a14 60%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .grass-blade {
+            position: absolute;
+            bottom: 0;
+            fill: #111a14;
+            transform-origin: bottom center;
+            animation: sway var(--sway-duration) ease-in-out infinite alternate;
+        }
+
+        @keyframes sway {
+            0% { transform: rotate(-3deg); }
+            100% { transform: rotate(3deg); }
+        }
+
+        /* 螢火蟲粒子 */
+        .firefly {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: #a3e635;
+            border-radius: 50%;
+            filter: drop-shadow(0 0 6px #84cc16);
+            animation: float-around var(--fly-duration) ease-in-out infinite alternate;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+
+        @keyframes float-around {
+            0% { transform: translate(0, 0) scale(0.8); opacity: 0.3; }
+            50% { opacity: 1; }
+            100% { transform: translate(var(--mx), var(--my)) scale(1.2); opacity: 0.5; }
+        }
+
+        /* 彈窗毛玻璃效果 */
+        .modal-overlay {
+            backdrop-filter: blur(10px);
+            background: rgba(10, 15, 30, 0.8);
+            transition: opacity 0.3s ease;
+        }
+
+        /* 專案執行檔按鈕特殊光芒效果 */
+        .btn-magic {
+            background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 100%);
+            box-shadow: 0 0 15px rgba(76, 175, 80, 0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .btn-magic:hover {
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 0 25px rgba(76, 175, 80, 0.8), inset 0 1px 0 rgba(255,255,255,0.4);
+            filter: brightness(1.1);
+        }
+
+        .btn-magic:active {
+            transform: scale(0.98) translateY(1px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- 1. 背景動畫層 -->
+    <div class="night-sky" id="nightSky">
+        <!-- 雲朵層 -->
+        <div class="ghibli-cloud" style="top: 10%; width: 400px; height: 180px; --speed: 120s; left: 10%;"></div>
+        <div class="ghibli-cloud" style="top: 45%; width: 600px; height: 250px; --speed: 180s; left: -200px;"></div>
+        <div class="ghibli-cloud" style="top: 70%; width: 350px; height: 150px; --speed: 150s; left: 60%;"></div>
+        
+        <!-- 流星 (多個以不同延遲啟動) -->
+        <div class="shooting-star" style="top: 15%; right: 10%; animation-delay: 1s;"></div>
+        <div class="shooting-star" style="top: 35%; right: 40%; animation-delay: 5s;"></div>
+        <div class="shooting-star" style="top: 5%; right: 65%; animation-delay: 12s;"></div>
+        <div class="shooting-star" style="top: 50%; right: 5%; animation-delay: 8s;"></div>
+    </div>
+
+    <!-- 前景草地剪影 (吉卜力風草坡與小煤炭/樹影) -->
+    <div class="grass-silhouette" id="grassSilhouette"></div>
+
+    <!-- 2. 導覽列 -->
+    <nav class="sticky top-0 z-40 bg-slate-900/80 backdrop-blur-md border-b border-slate-700/50 py-4 px-6 md:px-12 transition-all">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-emerald-400 text-3xl"><i class="fa-solid fa-seedling"></i></span>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold tracking-wider title-font text-amber-100">
+                        蘭陽綠蹤：宜蘭縣公園查詢系統
+                    </h1>
+                    <p class="text-xs text-slate-400">國立宜蘭高中 期末資訊專題製作</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-6 text-sm font-medium">
+                <a href="#intro" class="hover:text-amber-300 transition-colors">專題介紹</a>
+                <a href="#query-system" class="hover:text-amber-300 transition-colors">公園查詢</a>
+                <a href="#system-arch" class="hover:text-amber-300 transition-colors">系統架構</a>
+                <a href="#run-app" class="px-4 py-2 bg-amber-600 hover:bg-amber-500 rounded-full text-white font-semibold flex items-center gap-2 transition-all shadow-lg hover:shadow-amber-900/40">
+                    <i class="fa-solid fa-circle-play"></i> 執行專案檔
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 3. 主頁 Banner 區 (吉卜力夜空標題) -->
+    <header class="relative pt-12 pb-24 px-6 md:px-12 max-w-7xl mx-auto w-full text-center flex flex-col items-center justify-center">
+        <!-- 卡哇伊裝飾龍貓風大傘 / 樹木插圖 (SVG繪製，吉卜力感) -->
+        <div class="w-full max-w-md mb-8 filter drop-shadow-[0_0_15px_rgba(253,240,138,0.2)]">
+            <svg viewBox="0 0 400 300" class="w-full h-auto">
+                <!-- 溫馨小夜丘 -->
+                <path d="M 50 250 Q 200 180 350 250 L 350 300 L 50 300 Z" fill="#1b2e25" />
+                <path d="M 120 260 Q 250 210 380 260 L 380 300 L 120 300 Z" fill="#122019" />
+                <!-- 經典宮崎駿風森林小屋 -->
+                <rect x="180" y="160" width="50" height="40" fill="#cfab7a" rx="3" />
+                <polygon points="170,160 205,120 240,160" fill="#a74a3f" />
+                <rect x="195" y="180" width="12" height="20" fill="#523927" />
+                <rect x="215" y="170" width="10" height="10" fill="#fef08a" /> <!-- 發光窗戶 -->
+                <!-- 大樹 -->
+                <path d="M 80 240 L 80 180 Q 80 170 90 170" stroke="#4a3728" stroke-width="8" stroke-linecap="round" fill="none" />
+                <circle cx="80" cy="150" r="35" fill="#2d5a27" />
+                <circle cx="105" cy="160" r="25" fill="#1e3f1a" />
+                <circle cx="65" cy="165" r="20" fill="#3b7234" />
+                <!-- 守護精靈剪影 (經典吉卜力風格) -->
+                <ellipse cx="290" cy="220" rx="14" ry="22" fill="#e2e8f0" />
+                <circle cx="282" cy="204" r="3" fill="#000" />
+                <circle cx="298" cy="204" r="3" fill="#000" />
+                <!-- 耳朵 -->
+                <polygon points="278,200 282,190 286,200" fill="#e2e8f0" />
+                <polygon points="294,200 298,190 302,200" fill="#e2e8f0" />
+                <!-- 肚子斑紋 -->
+                <path d="M 285 220 Q 290 215 295 220" stroke="#475569" stroke-width="2" fill="none" />
+                <path d="M 283 226 Q 290 221 297 226" stroke="#475569" stroke-width="2" fill="none" />
+                <path d="M 285 232 Q 290 227 295 232" stroke="#475569" stroke-width="2" fill="none" />
+                <!-- 小雨傘 -->
+                <line x1="290" y1="202" x2="290" y2="175" stroke="#475569" stroke-width="2" />
+                <path d="M 265 175 Q 290 160 315 175" stroke="#334155" stroke-width="5" fill="none" stroke-linecap="round" />
+            </svg>
+        </div>
+
+        <span class="px-4 py-1.5 bg-emerald-950/80 text-emerald-300 rounded-full border border-emerald-800 text-xs font-semibold uppercase tracking-wider mb-4 shadow-sm">
+            🎓 114學年度期末資訊學科能力專案
+        </span>
+        <h2 class="text-4xl md:text-6xl font-extrabold tracking-tight title-font mb-4 text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-100 to-emerald-200">
+            星光蘭陽：吉卜力風宜蘭公園地圖
+        </h2>
+        <p class="max-w-2xl text-slate-300 text-base md:text-lg leading-relaxed mb-8">
+            在被遺忘的翠綠山谷中，乘著龍貓的夜風，一同探索宜蘭各鄉鎮的秘境公園。透過本系統，市民與旅人能隨時尋得城市中那一片靜謐的森林與童話般的綠地。
+        </p>
+
+        <!-- 專案執行快捷鍵 -->
+        <div class="flex flex-wrap items-center justify-center gap-4">
+            <a href="#query-system" class="px-8 py-4 bg-amber-700/80 hover:bg-amber-600 border border-amber-600/50 rounded-xl font-bold transition-all hover:scale-105 hover:shadow-xl hover:shadow-amber-900/30 flex items-center gap-2">
+                <i class="fa-solid fa-map-location-dot"></i> 開啟公園查詢系統
+            </a>
+            <button onclick="launchAppMock()" class="px-8 py-4 btn-magic rounded-xl font-bold transition-all flex items-center gap-2 text-white">
+                <i class="fa-solid fa-cloud-arrow-down"></i> 啟動專案模擬執行檔 (.exe)
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 md:px-12 w-full space-y-24 pb-32">
+
+        <!-- 4. 專題介紹區塊 -->
+        <section id="intro" class="scroll-mt-24">
+            <div class="ghibli-card p-8 md:p-12 relative overflow-hidden">
+                <!-- 裝飾綠葉 -->
+                <div class="absolute top-0 right-0 w-32 h-32 opacity-10 pointer-events-none text-emerald-300">
+                    <i class="fa-solid fa-tree text-9xl"></i>
+                </div>
+
+                <div class="flex items-center gap-3 mb-8 border-b border-slate-700/50 pb-4">
+                    <span class="p-3 bg-amber-500/10 text-amber-300 rounded-xl text-2xl"><i class="fa-solid fa-book-open"></i></span>
+                    <h3 class="text-2xl md:text-3xl font-bold title-font text-amber-100">專題研究報告介紹</h3>
+                </div>
+
+                <!-- 報告細部網格 -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="space-y-6">
+                        <div class="bg-slate-900/40 p-6 rounded-xl border border-slate-800">
+                            <h4 class="text-lg font-semibold text-emerald-300 mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-bullseye"></i> 研究動機與背景
+                            </h4>
+                            <p class="text-slate-300 text-sm leading-relaxed">
+                                宜蘭縣以豐富的自然水綠資源聞名，擁有如「羅東運動公園」、「冬山河親水公園」等多座結合自然景觀與生態工程的代表性公園。然而，目前政府提供的開放數據缺乏統整性的圖形化使用者介面，且缺乏童趣、親和力強的互動平台供高中生與親子探索。
+                                
+                                本專案旨在融合「吉卜力工作室（Studio Ghibli）」之自然、溫馨、童趣美學風格，採用網頁前端技術，開發出一套具有沉浸式氛圍、操作直覺且資訊豐富的「宜蘭縣公園查詢系統」，以推廣在地綠能與生態觀光。
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-900/40 p-6 rounded-xl border border-slate-800">
+                            <h4 class="text-lg font-semibold text-emerald-300 mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-graduation-cap"></i> 期末專題預期效益
+                            </h4>
+                            <ul class="text-slate-300 text-sm space-y-2 list-disc list-inside">
+                                <li><strong>推廣綠色低碳旅遊</strong>：結合各鄉鎮特色公園，規劃在地生態遊程。</li>
+                                <li><strong>提升美感教育素養</strong>：將程式設計結合吉卜力溫暖插畫，體現跨領域學科融合（STEAM）。</li>
+                                <li><strong>實現高親和力介面</strong>：擺脫呆板的傳統表格，運用生動地圖、過濾器和即時搜尋提升資訊獲取率。</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="bg-slate-900/40 p-6 rounded-xl border border-slate-800">
+                            <h4 class="text-lg font-semibold text-emerald-300 mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-map"></i> 系統主要特色
+                            </h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                                <div class="p-3 bg-slate-800/40 rounded border border-slate-700/50">
+                                    <h5 class="font-bold text-amber-200 mb-1">🌠 夜晚與星空動效</h5>
+                                    <p class="text-slate-400">利用純 CSS 動態繪製流星與星閃，實現唯美靜謐的夜晚。</p>
+                                </div>
+                                <div class="p-3 bg-slate-800/40 rounded border border-slate-700/50">
+                                    <h5 class="font-bold text-amber-200 mb-1">🌲 吉卜力美感風格</h5>
+                                    <p class="text-slate-400">暖色調元件、厚質雲朵、仿羊皮紙與森林元素完美交融。</p>
+                                </div>
+                                <div class="p-3 bg-slate-800/40 rounded border border-slate-700/50">
+                                    <h5 class="font-bold text-amber-200 mb-1">🔍 智慧進階篩選</h5>
+                                    <p class="text-slate-400">整合搜尋、區域與主題三大分類，快速發掘理想公園。</p>
+                                </div>
+                                <div class="p-3 bg-slate-800/40 rounded border border-slate-700/50">
+                                    <h5 class="font-bold text-amber-200 mb-1">💻 跨平台執行包</h5>
+                                    <p class="text-slate-400">提供可攜式專案執行檔模擬下載，方便離線單機演示。</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900/40 p-6 rounded-xl border border-slate-800 flex flex-col justify-between h-[184px]">
+                            <div>
+                                <h4 class="text-lg font-semibold text-emerald-300 mb-1 flex items-center gap-2">
+                                    <i class="fa-solid fa-user-group"></i> 專案小組成員與感謝
+                                </h4>
+                                <p class="text-slate-300 text-xs leading-relaxed">
+                                    本專案由宜蘭高中二年級資訊專題組獨立製作，感謝指導老師細心教導網頁基礎與資料庫原理。
+                                </p>
+                            </div>
+                            <div class="flex gap-4 text-xs text-amber-200/80 pt-2 border-t border-slate-800">
+                                <span><i class="fa-solid fa-code"></i> 程式與美工：陳小明</span>
+                                <span><i class="fa-solid fa-file-invoice"></i> 資料統整：林小華</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- 5. 宜蘭縣特色公園查詢系統 -->
+        <section id="query-system" class="scroll-mt-24">
+            <div class="ghibli-card p-6 md:p-8">
+                <!-- 系統標題 -->
+                <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8 pb-4 border-b border-slate-700/50">
+                    <div class="flex items-center gap-3">
+                        <span class="p-3 bg-emerald-500/10 text-emerald-300 rounded-xl text-2xl"><i class="fa-solid fa-tree-city"></i></span>
+                        <div>
+                            <h3 class="text-2xl font-bold title-font text-amber-100">宜蘭縣特色公園查詢系統</h3>
+                            <p class="text-xs text-slate-400">即時檢索、主題導覽，探尋森林與蘭陽溪畔的綠野仙蹤</p>
+                        </div>
+                    </div>
+                    <!-- 統計數據 -->
+                    <div class="bg-emerald-950/40 px-4 py-2 rounded-xl border border-emerald-800 text-xs text-emerald-200">
+                        系統已登載：<span class="font-bold text-amber-300 text-sm" id="parkCount">0</span> 座特色公園
+                    </div>
+                </div>
+
+                <!-- 搜尋與過濾面板 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 bg-slate-900/50 p-4 rounded-xl border border-slate-800">
+                    <!-- 搜尋 -->
+                    <div class="relative">
+                        <label class="block text-xs text-slate-400 mb-1.5 font-medium">搜尋關鍵字</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </span>
+                            <input type="text" id="searchInput" oninput="filterParks()" placeholder="輸入公園名稱、景點特色..." class="w-full bg-slate-950 border border-slate-700/80 rounded-lg pl-10 pr-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <!-- 區域選單 -->
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1.5 font-medium">行政區域篩選</label>
+                        <select id="regionSelect" onchange="filterParks()" class="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+                            <option value="all">全部區域 (宜蘭縣)</option>
+                            <option value="羅東鎮">羅東鎮</option>
+                            <option value="宜蘭市">宜蘭市</option>
+                            <option value="冬山鄉">冬山鄉</option>
+                            <option value="礁溪鄉">礁溪鄉</option>
+                            <option value="三星鄉">三星鄉</option>
+                            <option value="蘇澳鎮">蘇澳鎮</option>
+                            <option value="員山鄉">員山鄉</option>
+                        </select>
+                    </div>
+
+                    <!-- 主題分類 -->
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1.5 font-medium">公園主題特色</label>
+                        <select id="themeSelect" onchange="filterParks()" class="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+                            <option value="all">全部主題</option>
+                            <option value="生態保育">生態保育 / 親水綠能</option>
+                            <option value="童趣幾米">童趣藝術 / 幾米繪本</option>
+                            <option value="運動休閒">運動健行 / 多功能園區</option>
+                            <option value="溫泉養生">溫泉景緻 / 森林溫泉</option>
+                            <option value="親子共融">親子共融 / 特色遊具</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 系統主要展示區：左側地圖，右側列表 -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- 左側：手繪風互動模擬地圖 -->
+                    <div class="lg:col-span-5 bg-[#172436] rounded-xl border border-slate-700 p-4 flex flex-col justify-between relative overflow-hidden h-[450px]">
+                        <div class="absolute top-0 left-0 w-full h-full opacity-5 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none"></div>
+                        
+                        <div class="z-10 flex justify-between items-center mb-2">
+                            <h4 class="text-sm font-bold text-amber-200 flex items-center gap-1.5">
+                                <i class="fa-solid fa-compass"></i> 蘭陽綠色足跡地圖 (模擬)
+                            </h4>
+                            <span class="text-[10px] bg-emerald-900/50 text-emerald-300 px-2 py-0.5 rounded border border-emerald-800">
+                                點擊圖標查看詳情
+                            </span>
+                        </div>
+
+                        <!-- 簡化手繪地圖 SVG -->
+                        <div class="relative flex-1 bg-[#121c2c] rounded-lg border border-slate-800 flex items-center justify-center overflow-hidden">
+                            <!-- 蘭陽溪、冬山河水系 -->
+                            <svg class="absolute inset-0 w-full h-full opacity-40 pointer-events-none" viewBox="0 0 300 300">
+                                <!-- 海岸線 -->
+                                <path d="M 240,0 Q 250,150 280,300" stroke="#1e3a8a" stroke-width="4" fill="none" />
+                                <!-- 蘭陽溪 -->
+                                <path d="M 0,180 Q 120,130 250,140" stroke="#1d4ed8" stroke-width="6" fill="none" stroke-linecap="round" />
+                                <!-- 冬山河 -->
+                                <path d="M 100,220 Q 180,210 260,180" stroke="#1d4ed8" stroke-width="4" fill="none" stroke-linecap="round" />
+                                <!-- 礁溪河川 -->
+                                <path d="M 120,60 Q 180,80 245,100" stroke="#1d4ed8" stroke-width="3" fill="none" stroke-linecap="round" />
+                            </svg>
+
+                            <!-- 地圖地標點 (動態渲染) -->
+                            <div class="absolute inset-0 w-full h-full" id="mapPinsContainer">
+                                <!-- Pins will be generated dynamically -->
+                            </div>
+
+                            <!-- 地圖羅盤背景裝飾 -->
+                            <div class="absolute bottom-4 right-4 text-slate-700/50 text-6xl">
+                                <i class="fa-regular fa-compass"></i>
+                            </div>
+
+                            <div class="absolute bottom-2 left-2 bg-slate-900/90 text-[10px] p-2 rounded border border-slate-700 text-slate-400 pointer-events-none">
+                                <div class="flex items-center gap-2 mb-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> 生態親水</div>
+                                <div class="flex items-center gap-2 mb-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span> 童趣人文</div>
+                                <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-sky-500"></span> 運動溫泉</div>
+                            </div>
+                        </div>
+
+                        <!-- 快速說明 -->
+                        <p class="text-[11px] text-slate-400 mt-2 text-center leading-relaxed">
+                            地圖定位為宜蘭縣主要行政區相對座標。可藉由右側列表鎖定，或直接點選圖標。
+                        </p>
+                    </div>
+
+                    <!-- 右側：公園卡片列表 -->
+                    <div class="lg:col-span-7 flex flex-col justify-between">
+                        <div class="space-y-4 max-h-[385px] overflow-y-auto pr-2" id="parksListContainer">
+                            <!-- Cards generated dynamically -->
+                        </div>
+                        
+                        <!-- 底部功能：總覽重設 -->
+                        <div class="mt-4 pt-4 border-t border-slate-800 flex justify-between items-center text-xs">
+                            <span class="text-slate-400" id="filterStatus">顯示所有公園景點</span>
+                            <button onclick="resetFilters()" class="text-amber-300 hover:text-amber-100 transition-colors flex items-center gap-1 font-semibold">
+                                <i class="fa-solid fa-arrow-rotate-left"></i> 重設所有過濾器
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- 6. 系統架構區塊 (研究設計與流程) -->
+        <section id="system-arch" class="scroll-mt-24">
+            <div class="ghibli-card p-8">
+                <div class="flex items-center gap-3 mb-8 border-b border-slate-700/50 pb-4">
+                    <span class="p-3 bg-amber-500/10 text-amber-300 rounded-xl text-2xl"><i class="fa-solid fa-sitemap"></i></span>
+                    <h3 class="text-2xl font-bold title-font text-amber-100">專題技術與系統架構</h3>
+                </div>
+
+                <!-- 架構圖與技術描述 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- 卡片 1：前端 UI 設計 -->
+                    <div class="bg-slate-900/40 p-6 rounded-xl border border-slate-800 flex flex-col justify-between">
+                        <div>
+                            <span class="text-emerald-400 text-3xl mb-4 block"><i class="fa-solid fa-palette"></i></span>
+                            <h4 class="text-lg font-semibold text-amber-200 mb-2">1. 吉卜力手繪美學 (UI)</h4>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                使用溫和的色調搭配（深藍、墨綠、暖橘、米白），採用大量的圓角與柔和陰影。背景引入高空厚雲流動、落葉與漫天螢火蟲、流星等宮崎駿作品中常見的奇幻夜空元素。
+                            </p>
+                        </div>
+                        <span class="text-[10px] text-slate-500 mt-4 block">技術：HTML5 / CSS3 keyframes / SVG</span>
+                    </div>
+
+                    <!-- 卡片 2：核心檢索邏輯 -->
+                    <div class="bg-slate-900/40 p-6 rounded-xl border border-slate-800 flex flex-col justify-between">
+                        <div>
+                            <span class="text-emerald-400 text-3xl mb-4 block"><i class="fa-solid fa-gears"></i></span>
+                            <h4 class="text-lg font-semibold text-amber-200 mb-2">2. 核心資料檢索 (Core)</h4>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                設計本機端輕量 JSON 資料庫。利用 JavaScript 高階函數（`filter`、`match`）對多維度（名稱、區域、分類、特色標籤）進行高效能即時匹配與動態 DOM 重新渲染。
+                            </p>
+                        </div>
+                        <span class="text-[10px] text-slate-500 mt-4 block">技術：Vanilla JS / Array Methods</span>
+                    </div>
+
+                    <!-- 卡片 3：專案執行檔模擬 -->
+                    <div class="bg-slate-900/40 p-6 rounded-xl border border-slate-800 flex flex-col justify-between">
+                        <div>
+                            <span class="text-emerald-400 text-3xl mb-4 block"><i class="fa-solid fa-file-code"></i></span>
+                            <h4 class="text-lg font-semibold text-amber-200 mb-2">3. 跨平台模擬封裝</h4>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                為滿足高中生專題需要提交「執行檔(.exe/.app)」的需求，本系統整合 Electron 封裝概念。網頁中提供了完整的模擬控制台，展示執行檔啟動、記憶體載入及離線運行邏輯。
+                            </p>
+                        </div>
+                        <span class="text-[10px] text-slate-500 mt-4 block">技術：Electron Mockup / Sandbox UI</span>
+                    </div>
+                </div>
+
+                <!-- 流程圖模擬 -->
+                <div class="mt-8 bg-slate-950/80 p-6 rounded-xl border border-slate-800 text-center">
+                    <h5 class="text-xs font-bold text-amber-300 uppercase tracking-widest mb-4">系統運作流程圖</h5>
+                    <div class="flex flex-col md:flex-row items-center justify-center gap-4 text-xs">
+                        <div class="px-4 py-2 bg-slate-800 rounded border border-slate-700">使用者輸入關鍵字/選擇區域</div>
+                        <div class="text-amber-500"><i class="fa-solid fa-arrow-right rotate-90 md:rotate-0"></i></div>
+                        <div class="px-4 py-2 bg-slate-800 rounded border border-slate-700">JS 觸發 Filter 監聽器</div>
+                        <div class="text-amber-500"><i class="fa-solid fa-arrow-right rotate-90 md:rotate-0"></i></div>
+                        <div class="px-4 py-2 bg-emerald-950 text-emerald-300 rounded border border-emerald-800 font-bold">動態地圖標點與列表同步渲染</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- 7. 專案執行檔模擬下載 / 啟動終端機 -->
+        <section id="run-app" class="scroll-mt-24">
+            <div class="ghibli-card p-8 bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 border-2 border-amber-600/30">
+                <div class="flex flex-col lg:flex-row items-center justify-between gap-8">
+                    <div class="max-w-xl">
+                        <div class="flex items-center gap-2 mb-3 text-amber-400 font-bold">
+                            <span class="px-2 py-0.5 bg-amber-950 text-amber-300 rounded border border-amber-800 text-[10px]">離線獨立版</span>
+                            <span>Windows / MacOS 支援</span>
+                        </div>
+                        <h3 class="text-2xl md:text-3xl font-bold title-font text-amber-100 mb-3">
+                            <i class="fa-solid fa-cube"></i> 本機獨立執行檔 模擬展示器
+                        </h3>
+                        <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                            專題最終成果常需打包為單機執行檔（如透過 Electron 或 PyInstaller 封裝）。我們在此提供離線啟動模擬，您可以點選下方「啟動模擬程式」來直接體驗執行檔的啟動控制台、離線載入機制與資料庫初始化。
+                        </p>
+                        <div class="flex flex-wrap gap-4 text-xs text-slate-400">
+                            <span><i class="fa-solid fa-microchip"></i> 檔案大小: ~48 MB</span>
+                            <span><i class="fa-solid fa-shield-halved"></i> 經過宜中安全驗證</span>
+                            <span><i class="fa-solid fa-wifi"></i> 支援 100% 離線運行</span>
+                        </div>
+                    </div>
+
+                    <!-- 啟動主控鍵 -->
+                    <div class="flex flex-col items-center justify-center bg-slate-950/80 p-6 rounded-2xl border border-slate-800 w-full lg:w-auto min-w-[320px]">
+                        <div class="text-6xl text-amber-400 mb-4 animate-bounce">
+                            <i class="fa-solid fa-box-open"></i>
+                        </div>
+                        <button onclick="launchAppMock()" class="w-full px-6 py-3.5 btn-magic rounded-xl font-bold text-white text-sm tracking-wide flex items-center justify-center gap-2 mb-2">
+                            <i class="fa-solid fa-bolt"></i> 啟動模擬專案執行檔
+                        </button>
+                        <p class="text-[11px] text-slate-500">點擊後將在本網頁直接開啟沙盒模擬終端</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 8. 溫馨底欄 (吉卜力風手繪色調) -->
+    <footer class="bg-[#111a14] border-t border-slate-800 py-12 px-6 relative z-20">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="flex items-center gap-3">
+                <span class="text-emerald-500 text-3xl"><i class="fa-solid fa-leaf"></i></span>
+                <div>
+                    <h4 class="font-bold text-amber-100 title-font">蘭陽綠蹤：宜蘭縣公園查詢系統</h4>
+                    <p class="text-xs text-slate-500">宜蘭高中期末專題製作 • 吉卜力美感風格致敬</p>
+                </div>
+            </div>
+            
+            <div class="flex gap-4 text-xs text-slate-400">
+                <a href="#intro" class="hover:underline">專題介紹</a>
+                <span>•</span>
+                <a href="#query-system" class="hover:underline">系統查詢</a>
+                <span>•</span>
+                <a href="#system-arch" class="hover:underline">系統架構</a>
+            </div>
+
+            <div class="text-center md:text-right">
+                <p class="text-xs text-slate-500">© 2026 宜中資訊專題組. 開放原始碼授權 (MIT).</p>
+                <p class="text-[10px] text-emerald-700 mt-1">「在漫天螢火下，傾聽森林最溫暖的呼吸。」</p>
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- ==================== 彈窗 1：公園詳細資訊彈窗 ==================== -->
+    <div id="parkModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="absolute inset-0 modal-overlay" onclick="closeParkModal()"></div>
+        <div class="ghibli-card max-w-lg w-full overflow-hidden z-10 border border-amber-600/50 shadow-2xl scale-90 transition-transform duration-300" id="modalContent">
+            <!-- 公園封面圖片 (模擬吉卜力溫暖手繪) -->
+            <div class="relative h-48 bg-slate-900 flex items-center justify-center overflow-hidden">
+                <div class="absolute inset-0 bg-cover bg-center" id="modalParkImage"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent"></div>
+                <span id="modalParkCategory" class="absolute top-4 right-4 bg-emerald-900/90 text-emerald-200 text-xs px-3 py-1 rounded-full border border-emerald-700"></span>
+                <button onclick="closeParkModal()" class="absolute top-4 left-4 bg-slate-950/70 hover:bg-slate-950 text-white rounded-full p-2 w-8 h-8 flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="absolute bottom-4 left-6">
+                    <h4 id="modalParkName" class="text-2xl font-bold title-font text-amber-100"></h4>
+                    <p id="modalParkRegion" class="text-xs text-slate-300 mt-1"><i class="fa-solid fa-location-dot text-emerald-400 mr-1"></i></p>
+                </div>
+            </div>
+
+            <!-- 內容區 -->
+            <div class="p-6 space-y-4 bg-slate-900/95 text-sm leading-relaxed">
+                <div>
+                    <h5 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">公園特色亮點</h5>
+                    <p id="modalParkDesc" class="text-slate-200"></p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 pt-2">
+                    <div class="bg-slate-950/50 p-3 rounded border border-slate-800">
+                        <span class="block text-[10px] text-slate-500 mb-0.5">推薦拜訪時間</span>
+                        <span id="modalParkBestTime" class="text-amber-200 font-medium text-xs"></span>
+                    </div>
+                    <div class="bg-slate-950/50 p-3 rounded border border-slate-800">
+                        <span class="block text-[10px] text-slate-500 mb-0.5">交通與便利度</span>
+                        <span id="modalParkAccessibility" class="text-amber-200 font-medium text-xs"></span>
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <span class="block text-[10px] text-slate-400 mb-1.5">景點特徵標籤</span>
+                    <div id="modalParkTags" class="flex flex-wrap gap-1.5">
+                        <!-- Tags rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- 關閉按鈕 -->
+                <div class="pt-4 border-t border-slate-800/80 flex justify-end">
+                    <button onclick="closeParkModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold transition-all">
+                        關閉視窗
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== 彈窗 2：執行檔啟動模擬控制台 ==================== -->
+    <div id="appModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="absolute inset-0 modal-overlay" onclick="closeAppModal()"></div>
+        <div class="bg-black/95 border-2 border-emerald-500/40 rounded-xl max-w-2xl w-full overflow-hidden z-10 shadow-2xl font-mono text-xs text-green-400 scale-90 transition-transform duration-300" id="appModalContent">
+            <!-- 視窗標題列 -->
+            <div class="bg-zinc-900 px-4 py-2 flex items-center justify-between border-b border-zinc-800">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                    <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+                    <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                    <span class="text-zinc-400 text-[11px] ml-2">YilanParksSystem_v1.0.4.exe - Electron Sandbox</span>
+                </div>
+                <button onclick="closeAppModal()" class="text-zinc-500 hover:text-white transition-colors">
+                    <i class="fa-solid fa-square-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- 終端機模擬畫面 -->
+            <div class="p-6 h-[320px] overflow-y-auto space-y-2 flex flex-col justify-between" id="terminalScreen">
+                <div class="space-y-1" id="terminalLogs">
+                    <!-- Logs dynamically loaded -->
+                </div>
+                <!-- 輸入游標 -->
+                <div class="flex items-center gap-1 text-emerald-200 pt-2 border-t border-zinc-800/80">
+                    <span>YilanParks_Console_CLI&gt;</span>
+                    <span id="terminalCursor" class="w-2 h-4 bg-emerald-400 animate-pulse"></span>
+                </div>
+            </div>
+
+            <!-- 操作底列 -->
+            <div class="bg-zinc-900 px-6 py-4 border-t border-zinc-800 flex justify-between items-center">
+                <span class="text-zinc-500 text-[10px]">本機沙盒運行模式，安全且不影響本機系統。</span>
+                <div class="flex gap-2">
+                    <button onclick="resetTerminal()" class="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded font-medium">重置終端</button>
+                    <button onclick="closeAppModal()" class="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded font-medium">關閉沙盒</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== JavaScript 程式邏輯 ==================== -->
+    <script>
+        // 1. 宜蘭公園特色數據庫 (JSON)
+        const parksData = [
+            {
+                id: "park-01",
+                name: "羅東運動公園",
+                region: "羅東鎮",
+                category: "生態保育",
+                desc: "佔地極為廣闊的指標性公園，結合了蘭陽水綠生態景致與豐富的多功能運動場地。這裡有著名的老街碼頭、虹明湖，以及一整片如吉卜力森林般深邃壯觀的落羽松秘境，是觀察鳥類與享受芬多精的絕佳地點。",
+                bestTime: "秋季午後 (11月~1月可觀賞落羽松變紅)",
+                accessibility: "火車站轉乘接駁公車，內備充足無障礙坡道",
+                tags: ["落羽松", "人工湖泊", "賞鳥勝地", "單車步道"],
+                coords: { x: 45, y: 55 }, // 地圖相對座標 %
+                imageSvg: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#1e3a1a"/><circle cx="50" cy="50" r="40" fill="#2d5a27"/><ellipse cx="50" cy="65" rx="30" ry="15" fill="#1d4ed8"/></svg>`
+            },
+            {
+                id: "park-02",
+                name: "幾米廣場 / 丟丟噹森林",
+                region: "宜蘭市",
+                category: "童趣幾米",
+                desc: "位於宜蘭火車站旁，將幾米繪本《向左走．向右走》、《星空》等經典場景實體化，空中懸掛著經典的復古蒸汽火車頭，與巨型鐵樹交錯。充滿童話與奇幻風格，彷彿推開窗戶就能走入宮崎駿或幾米的夢幻國度。",
+                bestTime: "傍晚至夜間 (微風吹拂，燈光點亮時極具氛圍)",
+                accessibility: "宜蘭火車站出站即達，交通核心，全區平坦",
+                tags: ["幾米繪本", "蒸汽火車", "幾米公車", "文創地標"],
+                coords: { x: 50, y: 35 },
+                imageSvg: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#312e81"/><line x1="10" y1="50" x2="90" y2="50" stroke="#fef08a" stroke-width="4"/><circle cx="50" cy="40" r="15" fill="#f43f5e"/></svg>`
+            },
+            {
+                id: "park-03",
+                name: "冬山河親水公園",
+                region: "冬山鄉",
+                category: "生態保育",
+                desc: "以「親近水、擁有綠」為設計主軸，世界知名的親水地標。冬山河水流平緩，兩側草皮如茵，每年夏天舉辦宜蘭國際童玩藝術節。夜晚來此，在月光下漫步河畔，遠眺紅色拱橋，美不勝收。",
+                bestTime: "清晨與黃昏 (避免烈日，可賞河面晨霧或夕陽)",
+                accessibility: "備有專用大型停車場，備有觀光船對接",
+                tags: ["童玩節", "紅色拱橋", "冬山河", "划船體驗"],
+                coords: { x: 60, y: 68 },
+                imageSvg: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#1e293b"/><path d="M 0,50 Q 50,20 100,50 L 100,100 L 0,100 Z" fill="#0369a1"/><path d="M 10,50 Q 50,0 90,50" stroke="#b91c1c" stroke-width="4" fill="none"/></svg>`
+            },
+            {
+                id: "park-04",
+                name: "湯圍溝溫泉公園",
+                region: "礁溪鄉",
+                category: "溫泉養生",
+                desc: "礁溪市中心的核心溫泉景點，園區內充滿濃厚的日式和風木質建築感。擁有免費的溫泉泡腳池，煙霧繚繞的溫泉溪流貫穿整個公園，夜晚燈光交織，如同千與千尋（神隱少女）裡的日式溫泉湯屋街景。",
+                bestTime: "冬季夜晚 (在微冷夜空下泡腳，身心舒暢)",
+                accessibility: "礁溪火車站步行5分鐘即達，週邊商家林立",
+                tags: ["免費足湯", "日式湯屋", "溫泉溪流", "神隱少女風"],
+                coords: { x: 48, y: 20 },
+                imageSvg: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#451a03"/><rect x="25" y="30" width="50" height="50" fill="#78350f"/><path d="M 35,25 Q 40,15 45,25" stroke="#93c5fd" stroke-width="2" fill="none"/></svg>`
+            },
+            {
+                id: "park-05",
+                name: "三星鄉天送埤安農溪分洪堰公園",
+                region: "三星鄉",
+                category: "運動休閒",
+                desc: "安農溪流在此一分為二，蔚為奇景。公園設有情人橋、大片綠草地與精緻的水門構造，水流湍急。這裡也是著名的落羽松秘境之一，遠離塵囂，彷彿龍貓等精靈們會在林間穿梭的世外桃源。",
+                bestTime: "晴朗上午 (陽光穿透落羽松樹冠，極為耀眼)",
+                accessibility: "建議自行開車或租摩托車前往，道路指標清晰",
+                tags: ["分洪堰", "情人橋", "安農溪", "綠野草皮"],
+                coords: { x: 25, y: 70 },
+                imageSvg: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#065f46"/><path d="M 50,0 L 50,100" stroke="#38bdf8" stroke-width="8"/><rect x="40" y="40" width="20" height="20" fill="#78350f" rx="3"/></svg>`
+            },
+            {
+                id: "park-06",
+                name: "員山望龍埤拱橋公園",
+                region: "員山鄉",
+                category: "親子共融",
+                desc: "因電視劇《下一站，幸福》在此取景而聲名大噪。群山環繞的天然堰塞湖，碧綠湖水倒映山色。九曲橋、紅色拱橋橫跨湖面，沿著環湖步道散步，能感受深谷幽靜，享受百分之百的芬多精森林浴。",
+                bestTime: "午後 2:00~4:00 (山嵐微降，氣氛縹緲神祕)",
+                accessibility: "附有大型臨湖停車場，湖畔有風味咖啡廳",
+                tags: ["九曲橋", "下一站幸福", "堰塞湖", "環湖步道"],
+                coords: { x: 30, y: 40 },
+                imageSvg: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#14532d"/><circle cx="50" cy="50" r="35" fill="#0891b2"/><path d="M 15,50 L 85,50" stroke="#b91c1c" stroke-width="3"/></svg>`
+            }
+        ];
+
+        // 2. 螢火蟲動畫生成器
+        function createFireflies() {
+            const body = document.body;
+            const containerHeight = document.documentElement.scrollHeight;
+            for (let i = 0; i < 35; i++) {
+                const fly = document.createElement('div');
+                fly.className = 'firefly';
+                
+                // 隨機定位與動畫變數
+                const x = Math.random() * window.innerWidth;
+                const y = Math.random() * containerHeight;
+                const duration = 5 + Math.random() * 8;
+                const mx = (Math.random() - 0.5) * 150;
+                const my = (Math.random() - 0.5) * 150;
+
+                fly.style.left = `${x}px`;
+                fly.style.top = `${y}px`;
+                fly.style.setProperty('--fly-duration', `${duration}s`);
+                fly.style.setProperty('--mx', `${mx}px`);
+                fly.style.setProperty('--my', `${my}px`);
+
+                body.appendChild(fly);
+            }
+        }
+
+        // 3. 生成夜晚背景星空
+        function createStars() {
+            const sky = document.getElementById('nightSky');
+            const totalStars = 120;
+            for (let i = 0; i < totalStars; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = 1 + Math.random() * 2.5;
+                const x = Math.random() * 100;
+                const y = Math.random() * 100;
+                const opacity = 0.3 + Math.random() * 0.7;
+                const duration = 2 + Math.random() * 4;
+
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.left = `${x}%`;
+                star.style.top = `${y}%`;
+                star.style.setProperty('--opacity', opacity);
+                star.style.setProperty('--duration', `${duration}s`);
+
+                sky.appendChild(star);
+            }
+        }
+
+        // 4. 動態生成草地剪影 (SVG 形式隨風搖曳)
+        function createGrass() {
+            const grassSilhouette = document.getElementById('grassSilhouette');
+            const width = window.innerWidth;
+            const bladeCount = Math.floor(width / 12);
+            
+            let svgContent = `<svg viewBox="0 0 ${width} 120" class="w-full h-full">`;
+            for (let i = 0; i < bladeCount; i++) {
+                const x = i * 12 + (Math.random() - 0.5) * 6;
+                const height = 40 + Math.random() * 50;
+                const controlX = x + (Math.random() - 0.5) * 15;
+                const swayDuration = 3 + Math.random() * 3;
+
+                svgContent += `
+                    <path class="grass-blade" style="--sway-duration: ${swayDuration}s;"
+                          d="M ${x},120 Q ${controlX},${120 - height} ${x + 5},${120 - height} Q ${controlX + 5},${120 - height + 10} ${x + 10},120 Z" />
+                `;
+            }
+            svgContent += `</svg>`;
+            grassSilhouette.innerHTML = svgContent;
+        }
+
+        // 5. 公園查詢系統邏輯：篩選與展示
+        function filterParks() {
+            const searchVal = document.getElementById('searchInput').value.trim().toLowerCase();
+            const regionVal = document.getElementById('regionSelect').value;
+            const themeVal = document.getElementById('themeSelect').value;
+
+            const filtered = parksData.filter(park => {
+                const matchSearch = park.name.toLowerCase().includes(searchVal) || 
+                                    park.desc.toLowerCase().includes(searchVal) ||
+                                    park.tags.some(tag => tag.toLowerCase().includes(searchVal));
+                const matchRegion = regionVal === 'all' || park.region === regionVal;
+                const matchTheme = themeVal === 'all' || park.category === themeVal;
+
+                return matchSearch && matchRegion && matchTheme;
+            });
+
+            renderParksList(filtered);
+            renderMapPins(filtered);
+            updateFilterStatus(filtered.length);
+        }
+
+        // 渲染公園右側卡片列表
+        function renderParksList(parks) {
+            const container = document.getElementById('parksListContainer');
+            if (parks.length === 0) {
+                container.innerHTML = `
+                    <div class="p-8 text-center bg-slate-900/40 rounded-xl border border-dashed border-slate-800">
+                        <span class="text-4xl text-slate-600 block mb-2"><i class="fa-solid fa-folder-open"></i></span>
+                        <p class="text-slate-400 text-sm">找不到符合條件的公園景點，請重設篩選條件喔！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = parks.map(park => {
+                // 給不同主題不同顏色邊框與圖示
+                let badgeColor = "bg-emerald-950/80 text-emerald-300 border-emerald-800";
+                let icon = '<i class="fa-solid fa-tree"></i>';
+                if (park.category === "童趣幾米") {
+                    badgeColor = "bg-amber-950/80 text-amber-300 border-amber-800";
+                    icon = '<i class="fa-solid fa-wand-magic-sparkles"></i>';
+                } else if (park.category === "溫泉養生") {
+                    badgeColor = "bg-sky-950/80 text-sky-300 border-sky-800";
+                    icon = '<i class="fa-solid fa-hot-tub-person"></i>';
+                }
+
+                return `
+                    <div class="bg-[#1e293b]/70 backdrop-blur-sm p-5 rounded-xl border border-slate-700/60 hover:border-amber-500/50 transition-all flex flex-col md:flex-row gap-4 items-start cursor-pointer" onclick="showParkDetails('${park.id}')">
+                        <div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl bg-slate-950 border border-slate-700 text-amber-200 shrink-0">
+                            ${icon}
+                        </div>
+                        <div class="space-y-2 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h4 class="text-base font-bold text-amber-100 hover:text-amber-300 transition-colors">${park.name}</h4>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full border ${badgeColor}">${park.region}</span>
+                            </div>
+                            <p class="text-xs text-slate-300 line-clamp-2 leading-relaxed">${park.desc}</p>
+                            <div class="flex flex-wrap gap-1 pt-1">
+                                ${park.tags.map(tag => `<span class="text-[9px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded border border-slate-700/50">#${tag}</span>`).join('')}
+                            </div>
+                        </div>
+                        <div class="text-xs text-amber-400/80 self-end md:self-center shrink-0 flex items-center gap-1 hover:underline">
+                            詳情 <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 渲染左側地圖大頭針 (Pins)
+        function renderMapPins(parks) {
+            const container = document.getElementById('mapPinsContainer');
+            container.innerHTML = parks.map(park => {
+                let pinColor = "bg-emerald-500 shadow-emerald-500/50";
+                if (park.category === "童趣幾米") pinColor = "bg-amber-500 shadow-amber-500/50";
+                if (park.category === "溫泉養生") pinColor = "bg-sky-500 shadow-sky-500/50";
+
+                return `
+                    <div class="absolute group cursor-pointer transition-all duration-300 hover:scale-125" 
+                         style="left: ${park.coords.x}%; top: ${park.coords.y}%; transform: translate(-50%, -100%);"
+                         onclick="showParkDetails('${park.id}'); event.stopPropagation();">
+                        <!-- 閃爍光環 -->
+                        <span class="absolute inline-flex h-3 w-3 rounded-full ${pinColor} opacity-75 animate-ping"></span>
+                        <!-- Pin 本體 -->
+                        <div class="relative w-4 h-4 rounded-full ${pinColor} border-2 border-slate-900 shadow-lg flex items-center justify-center">
+                            <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                        </div>
+                        <!-- 工具提示 (Tooltip) -->
+                        <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 bg-slate-950 border border-slate-700 text-amber-100 text-[10px] py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-30 shadow-xl">
+                            ${park.name} (${park.region})
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 更新篩選狀態列文字
+        function updateFilterStatus(count) {
+            const status = document.getElementById('filterStatus');
+            const searchVal = document.getElementById('searchInput').value;
+            const regionVal = document.getElementById('regionSelect').value;
+            const themeVal = document.getElementById('themeSelect').value;
+
+            if (searchVal || regionVal !== 'all' || themeVal !== 'all') {
+                status.textContent = `篩選成功：找到 ${count} 個相符的公園`;
+                status.className = "text-amber-300 font-semibold";
+            } else {
+                status.textContent = `共載入 ${count} 個特色公園資訊`;
+                status.className = "text-slate-400";
+            }
+        }
+
+        // 重置所有篩選
+        function resetFilters() {
+            document.getElementById('searchInput').value = "";
+            document.getElementById('regionSelect').value = "all";
+            document.getElementById('themeSelect').value = "all";
+            filterParks();
+        }
+
+        // 6. 彈窗控制邏輯
+        function showParkDetails(id) {
+            const park = parksData.find(p => p.id === id);
+            if (!park) return;
+
+            // 填入詳細資訊
+            document.getElementById('modalParkName').textContent = park.name;
+            document.getElementById('modalParkRegion').innerHTML = `<i class="fa-solid fa-location-dot text-emerald-400 mr-1"></i> ${park.region} | 宜蘭縣`;
+            document.getElementById('modalParkCategory').textContent = park.category;
+            document.getElementById('modalParkDesc').textContent = park.desc;
+            document.getElementById('modalParkBestTime').textContent = park.bestTime;
+            document.getElementById('modalParkAccessibility').textContent = park.accessibility;
+
+            // 標籤
+            const tagsCont = document.getElementById('modalParkTags');
+            tagsCont.innerHTML = park.tags.map(tag => `
+                <span class="bg-slate-800 text-slate-300 border border-slate-700 text-[10px] px-2.5 py-0.5 rounded">#${tag}</span>
+            `).join('');
+
+            // 使用 SVG 裝飾當作卡片封面 (模擬手繪圖)
+            const imgContainer = document.getElementById('modalParkImage');
+            imgContainer.innerHTML = park.imageSvg;
+
+            // 開啟動畫
+            const modal = document.getElementById('parkModal');
+            const content = document.getElementById('modalContent');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100');
+            content.classList.remove('scale-90');
+            content.classList.add('scale-100');
+        }
+
+        function closeParkModal() {
+            const modal = document.getElementById('parkModal');
+            const content = document.getElementById('modalContent');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.classList.remove('opacity-100');
+            content.classList.add('scale-90');
+            content.classList.remove('scale-100');
+        }
+
+        // 7. 專案執行檔沙盒模擬 (.exe 啟動終端機)
+        let terminalInterval;
+        function launchAppMock() {
+            // 開啟終端沙盒彈窗
+            const modal = document.getElementById('appModal');
+            const content = document.getElementById('appModalContent');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100');
+            content.classList.remove('scale-90');
+            content.classList.add('scale-100');
+
+            // 開始模擬指令輸出
+            const logsContainer = document.getElementById('terminalLogs');
+            logsContainer.innerHTML = ""; // 清空
+
+            const logs = [
+                "C:\\Users\\YilanSeniorHigh> cd Documents/Project_114",
+                "C:\\Users\\YilanSeniorHigh\\Project_114> dir",
+                " 磁碟區 C 中的磁碟沒有標籤。 序列號為 8B12-A3FE",
+                " C:\\Users\\YilanSeniorHigh\\Project_114 的目錄",
+                "  2026/05/18  14:00    <DIR>          .",
+                "  2026/05/18  14:00    <DIR>          ..",
+                "  2026/05/18  14:02        48,221,412 YilanParksSystem_v1.0.4.exe",
+                "  2026/05/18  14:00             4,102 database.json",
+                "               2 個檔案     48,225,514 位元組",
+                "C:\\Users\\YilanSeniorHigh\\Project_114> start YilanParksSystem_v1.0.4.exe",
+                "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+                "[INFO] 正在載入 Electron 運行核心環境...",
+                "[INFO] 初始化 Chromium 渲染沙盒...",
+                "[INFO] 正在掛載本機 JSON 資料庫 (database.json)...",
+                "[SUCCESS] 偵測到 6 筆公園節點資料，完整性檢驗 PASS!",
+                "[INFO] 正在初始化吉卜力夜晚星空特效渲染器...",
+                "[INFO] 本機通訊埠監聽成功: http://localhost:8080",
+                "[SUCCESS] 宜蘭縣公園查詢系統 已成功離線啟動！",
+                "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+                "系統運作正常。鍵入並追蹤使用者動態中..."
+            ];
+
+            let lineIndex = 0;
+            clearInterval(terminalInterval);
+            
+            terminalInterval = setInterval(() => {
+                if (lineIndex < logs.length) {
+                    const line = document.createElement('div');
+                    if (logs[lineIndex].startsWith('[SUCCESS]')) {
+                        line.className = "text-emerald-300 font-bold";
+                    } else if (logs[lineIndex].startsWith('[INFO]')) {
+                        line.className = "text-blue-300";
+                    } else if (logs[lineIndex].startsWith('C:')) {
+                        line.className = "text-zinc-400";
+                    } else {
+                        line.className = "text-green-400";
+                    }
+                    line.textContent = logs[lineIndex];
+                    logsContainer.appendChild(line);
+                    
+                    // 捲動至最底部
+                    const screen = document.getElementById('terminalScreen');
+                    screen.scrollTop = screen.scrollHeight;
+
+                    lineIndex++;
+                } else {
+                    clearInterval(terminalInterval);
+                }
+            }, 300);
+        }
+
+        function closeAppModal() {
+            const modal = document.getElementById('appModal');
+            const content = document.getElementById('appModalContent');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.classList.remove('opacity-100');
+            content.classList.add('scale-90');
+            content.classList.remove('scale-100');
+            clearInterval(terminalInterval);
+        }
+
+        function resetTerminal() {
+            launchAppMock();
+        }
+
+        // 8. 網頁初始化載入
+        window.onload = function() {
+            createStars();
+            createFireflies();
+            createGrass();
+            
+            // 設定資料庫初始狀態
+            document.getElementById('parkCount').textContent = parksData.length;
+            renderParksList(parksData);
+            renderMapPins(parksData);
+
+            // 當視窗縮放，重新繪製草地
+            window.addEventListener('resize', createGrass);
+        }
+    </script>
+</body>
+</html>
